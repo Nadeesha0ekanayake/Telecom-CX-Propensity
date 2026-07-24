@@ -1,0 +1,17 @@
+# data (large / licensed — download via kaggle CLI / HF, see docs/dataset-research.md)
+data/raw/
+data/processed/
+data/synthetic/
+
+# secrets
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# os
+.DS_Store

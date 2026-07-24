@@ -1,0 +1,16 @@
+# core (Phase 0-3) — install: uv pip install -r requirements.txt
+pandas
+pyarrow
+scikit-learn
+lightgbm
+shap
+matplotlib
+jupyter
+ipykernel
+anthropic
+python-dotenv
+
+# Phase 2b (DistilBERT comparison) — uncomment when needed
+# torch
+# transformers
+# datasets
