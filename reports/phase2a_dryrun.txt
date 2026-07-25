@@ -1,0 +1,58 @@
+jobs: 2000 | est input tokens: 1,901,704 | est output: 1,300,000
+
+model                     direct   batch (50%)
+claude-haiku-4-5           $8.40         $4.20
+claude-sonnet-5           $16.80         $8.40
+claude-opus-4-8           $42.01        $21.00
+
+churners: 800/2000 | domain mix:
+billing         1124
+network          733
+support          681
+product          407
+self_service     154
+
+=== SAMPLE PROMPT (job 0) ===
+
+[system]
+You write realistic telecom customer-support call transcripts for ML training data. You write ONLY the transcript — alternating `agent:` and `customer:` lines — nothing else. Realism rules:
+- Natural speech: disfluencies (um, uh, sorry—, you know), interruptions, repetitions, occasional small-talk. Not too clean or polite.
+- The agent follows a plausible support flow: greeting, identity check, probing, troubleshooting/actions, wrap-up.
+- 14-30 turns total.
+- NEVER mention churn, cancellation probability, risk scores, or this being synthetic. The customer may voice frustration or vague intent consistent with the brief, but never announces a decision about leaving unless the brief's frustration is 'escalating' AND severity >= 8 (then a threat like "I'm seriously thinking of switching" is allowed at most once).
+- Use the brand name "Union Mobile" for the carrier.
+
+[user]
+Write one call transcript to this brief.
+
+CUSTOMER BRIEF (ground truth for conditioning — do not restate it verbatim):
+- Tenure: 14 months. Monthly bill: ~$82. Occupation: Other.
+- Recent overage minutes: 4. Dropped/blocked calls last month: 44.
+- Prior customer-care calls: 4. Handset age: 26 days.
+- Persona: calm. Frustration trend across the call: low.
+- Severity of the underlying problem: 1/10.
+
+CALL COVERS these issue domain(s) — the customer raises ONLY these as problems;
+facts unrelated to them are background colour and must not become complaints:
+- self_service: app or website problems — login failures, payment page errors, chat bot loops
+
+OUTCOME: the issue is resolved or credibly addressed by the end of the call.
+This is a REPEAT contact — the customer references having called before about this.
+
+STYLE REFERENCE (match the register and rhythm, not the content):
+agent: Thank, thank you for calling Union Mobile. My name is Ray, how can I assist you today?
+client: Hi, I'm having some issues with my phone service. I've been experiencing dropped calls, poor reception, and data connectivity problems.
+agent: Sorry to hear that, Alissa. Can you please verify your identity for me? I'll do my best to help you resolve the issue.
+client: Sure, my account PIN is 1234.
+agent: Thank you, Alissa. I'm unable to verify your identity with the P you provided. Can you please try again?
+client: Okay, let me check again. My account PIN is 5678.
+agent: I apologize, but that doesn't seem to be working either. Can you please try one more time for me?
+client: Alright, my account PIN is 9012.
+agent: Thank you, Alissa. I'm now able to verify your identity. I see that you've had some issues with your phone service. Can you tell me a little bit more about what's been happening?
+client: Yeah, like I said, I've been experiencing dropped calls, poor reception, and data connectivity problems. It's been really frustrating.
+agent: I understand how frustrating that must be for you. I me see what I can do to help. Can you tell me a little bit more about your phone and the areas where you're experiencing these issues?
+client: Sure, I have an iPhone 12 Pro and I live in downtown Los Angeles.
+agent: Thank you for providing that information, Alissa. Based on what you've told me, it sounds like there might be some network issues in your area. Let'm going to go ahead and escalate your issue to our engineering team. They'll work on resolving the problem as soon as possible. In the meantime, I recommendd like to offer you a complimentary 1-month subscription to our Premium Data Plan, which will give you an extra abyte of data per month. Would you like to take advantage of this offer?
+client: Yes, that sounds great. Thank you!
+
+Write the transcript now.
