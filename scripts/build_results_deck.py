@@ -314,7 +314,38 @@ tb(s, 8.75, 4.62, 3.7, 1.5, [
     [("Billing squad owns the riskiest book", {"bold": True, "color": NAVY})],
 ], size=11.5, space_after=5)
 
-# --------------------------------------------- 11 · slide-20 claim tested
+# --------------------------------------- 11 · operational setup & workload
+s = slide()
+header(s, "Operational setup", "What the scores mean for staffing — workload per 1,000 customers / month")
+card_titled(s, 0.60, 1.80, 7.35, 3.30, "Proactive workload by tier  (tier mix rescaled to 28.8% population churn)")
+wl = [
+    ("CRITICAL", "83 cases", "35 min — senior agent, within 24 h", "49 hrs", CRIT),
+    ("HIGH", "55 cases", "20 min — priority call, within 1–2 days", "18 hrs", HIGHC),
+    ("MEDIUM", "133 cases", "12 min — outreach call, within the week", "27 hrs", MED),
+    ("LOW", "729 cases", "digital only — proactive chat & education, no agent time", "0 hrs", GOOD),
+]
+for i, (t, n, d, hrs, c) in enumerate(wl):
+    y = 2.42 + i * 0.62
+    rect(s, 0.90, y + 0.02, 0.14, 0.42, c)
+    tb(s, 1.15, y, 1.35, 0.5, t, size=12, color=c, bold=True)
+    tb(s, 2.50, y, 1.15, 0.5, n, size=12, color=NAVY, bold=True)
+    tb(s, 3.65, y, 3.35, 0.5, d, size=10.5, color=GREY)
+    tb(s, 7.05, y, 0.85, 0.5, hrs, size=12, color=NAVY, bold=True)
+card_titled(s, 8.20, 1.80, 4.53, 3.30, "Staffing implication", accent=BLUE)
+tb(s, 8.45, 2.40, 4.05, 2.6, [
+    [("≈ 0.74 FTE", {"bold": True, "size": 26, "color": BLUE})],
+    [("per 1,000 customers / month", {"bold": True, "color": NAVY})],
+    "≈ 94 proactive hours, refreshed monthly with the scores.",
+    [("Squad split of cases:  ", {"bold": True, "color": NAVY}),
+     ("billing 45% · product 22% · network 16% · support 16% · self-service 1%", {})],
+], size=11.5, space_after=6)
+card(s, 0.60, 5.35, 12.13, 1.15, accent=HIGHC)
+tb(s, 0.90, 5.47, 11.6, 0.95, [
+    [("The thresholds are the resourcing lever.", {"bold": True, "color": NAVY})],
+    "This tier mix inherits the synthetic sample's sharp score separation — real books will skew lower-risk. In production, thresholds are tuned so the CRITICAL+HIGH inflow matches the squad capacity you can actually fund (the concept deck's 'dynamic thresholds', now with a sizing method behind it).",
+], size=11.5, space_after=4)
+
+# --------------------------------------------- 12 · slide-20 claim tested
 s = slide()
 header(s, "The in-house alternative — claim tested", "Concept slide 20 said DistilBERT sentiment would be 'sufficient'. Is it?")
 card_titled(s, 0.60, 1.85, 5.9, 4.35, "Correlation with true severity")
