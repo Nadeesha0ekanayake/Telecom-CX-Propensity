@@ -63,6 +63,36 @@ def dry_run(jobs: list[dict]) -> None:
     print(f"[system]\n{SYSTEM}\n\n[user]\n{jobs[0]['prompt']}")
 
 
+def run_pilot(jobs: list[dict], model: str) -> None:
+    """Small synchronous run for quality review — direct API, immediate results."""
+    import anthropic
+
+    client = anthropic.Anthropic()
+    OUT.mkdir(parents=True, exist_ok=True)
+    out_path = OUT / f"pilot_{model.replace('claude-', '').replace('-', '_')}.jsonl"
+    total_in = total_out = 0
+    with open(out_path, "w") as f:
+        for i, j in enumerate(jobs):
+            resp = client.messages.create(
+                model=model,
+                max_tokens=MAX_TOKENS,
+                system=SYSTEM,
+                messages=[{"role": "user", "content": j["prompt"]}],
+            )
+            text = next((b.text for b in resp.content if b.type == "text"), "")
+            total_in += resp.usage.input_tokens
+            total_out += resp.usage.output_tokens
+            f.write(json.dumps({"custom_id": f"cust-{j['scenario']['customer_id']}",
+                                "scenario": j["scenario"],
+                                "transcript": text}) + "\n")
+            print(f"  {i+1}/{len(jobs)} cust-{j['scenario']['customer_id']} "
+                  f"({resp.usage.output_tokens} out tok)")
+    pi, po = PRICES[model]
+    cost = (total_in * pi + total_out * po) / 1e6
+    print(f"\nsaved -> {out_path}")
+    print(f"tokens: {total_in:,} in / {total_out:,} out | actual cost: ${cost:.3f}")
+
+
 def submit_batch(jobs: list[dict], model: str) -> None:
     import anthropic
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
@@ -123,14 +153,21 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--model", default="claude-haiku-4-5", choices=list(PRICES))
     ap.add_argument("--live", action="store_true", help="actually submit the batch")
+    ap.add_argument("--pilot", action="store_true",
+                    help="small synchronous run via direct API (quality review)")
     ap.add_argument("--check", metavar="BATCH_ID", help="poll a batch / collect results")
     args = ap.parse_args()
+
+    from dotenv import load_dotenv
+    load_dotenv()
 
     if args.check:
         check_batch(args.check)
         return
     jobs = prepare(args.n, args.seed)
-    if args.live:
+    if args.pilot:
+        run_pilot(jobs, args.model)
+    elif args.live:
         submit_batch(jobs, args.model)
     else:
         dry_run(jobs)
