@@ -10,7 +10,8 @@ ipykernel
 anthropic
 python-dotenv
 
-# Phase 2b (DistilBERT comparison) — uncomment when needed
+# Phase 2b (DistilBERT comparison) — uncomment when needed.
+# Also download the model weights into models/distilbert-sst2/ — see README:
+# https://huggingface.co/distilbert-base-uncased-finetuned-sst-2-english
 # torch
 # transformers
-# datasets

@@ -57,5 +57,29 @@ python -m src.models.propensity
 python -m src.routing.simulate
 ```
 
+### DistilBERT baseline — model download required
+
+`src/extraction/distilbert_baseline.py` expects the pre-trained SST-2
+DistilBERT in `models/distilbert-sst2/` (not committed — 255 MB, third-party
+weights). Get it from HuggingFace:
+https://huggingface.co/distilbert-base-uncased-finetuned-sst-2-english
+
+```sh
+mkdir -p models/distilbert-sst2
+# either: download these four files in a browser into that folder
+#   model.safetensors, config.json, tokenizer_config.json, vocab.txt
+# or, with an HF account/token:
+uv pip install huggingface_hub
+python -c "
+from huggingface_hub import snapshot_download
+snapshot_download('distilbert-base-uncased-finetuned-sst-2-english',
+                  local_dir='models/distilbert-sst2',
+                  allow_patterns=['model.safetensors','config.json','tokenizer_config.json','vocab.txt'])"
+```
+
+Also uncomment `torch` / `transformers` in `requirements.txt` for this step.
+(Note: HuggingFace blocks anonymous CDN downloads, and corporate networks
+with SSL inspection may need `truststore` — both bitten during this build.)
+
 Total API spend for the full build: **~$17** (generation $14.09, extraction
 ~$2, pilots ~$0.50).
