@@ -1,7 +1,10 @@
-# data (large / licensed — download via kaggle CLI / HF, see docs/dataset-research.md)
+# raw datasets: large + third-party licensed — download per docs/dataset-research.md
 data/raw/
-data/processed/
-data/synthetic/
+# processed files containing real third-party text (CC BY-NC-SA tweets, scraped complaints)
+data/processed/twitter_telecom_threads.parquet
+data/processed/twitter_labelled.parquet
+data/processed/comcast_labelled.parquet
+# synthetic transcripts + model outputs are ours and ARE committed
 
 # secrets
 .env
