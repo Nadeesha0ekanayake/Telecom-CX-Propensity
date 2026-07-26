@@ -45,16 +45,59 @@ reports/                  per-phase write-ups
 docs/                     dataset research + the original interview deck
 ```
 
+## Before you start — prerequisites & known bottlenecks
+
+Read this first; every item below WILL stop you mid-path if unsorted.
+
+| # | You need | For | Notes |
+|---|---|---|---|
+| 1 | Python ≥ 3.11 + the pinned `requirements.txt` | everything | `uv` recommended but plain `pip install -r requirements.txt` works |
+| 2 | **A free Kaggle account + manual browser downloads** | Phases 1, 2a, 3 | Kaggle has no anonymous downloads. **`src.models.propensity` needs the raw Cell2Cell CSV — the committed data is NOT enough for it.** Links in `docs/dataset-research.md`; links can rot — dataset names are in the doc if they move |
+| 3 | **An Anthropic API key with prepaid credit (~$20 to fully rebuild)** | Phases 2a/2b regeneration only | There is no free API tier. **You can skip these phases entirely** — all 2,000 transcripts, labels and extractions are committed (Path A below) |
+| 4 | A ~255 MB HuggingFace model download | DistilBERT baseline only | HF blocks anonymous CDN downloads (403) — use a browser or a free HF token; see the DistilBERT section |
+| 5 | Patience with corporate networks | any download | SSL-inspecting proxies break Python TLS — `truststore` (pinned in requirements) fixes it |
+
+Other caveats: LLM outputs are not bit-reproducible (re-running Phase 2a/2b
+gives different transcripts/extractions even with the same key); the model
+IDs (`claude-sonnet-5`, `claude-haiku-4-5`) and the `PRICES` dicts in
+`src/generation/generate.py` / `src/extraction/extract.py` reflect mid-2026
+and will drift; committed `batch_id.txt` files are artefacts of the original
+run and useless to you.
+
 ## Run it
+
+### Path A — no API key, no cost (recommended first)
+
+Uses the committed synthetic corpus and extractions. Only needs the
+Cell2Cell download from Kaggle (prerequisite 2) placed in `data/raw/cell2cell/`.
 
 ```sh
 uv venv && uv pip install -r requirements.txt
-# data: see docs/dataset-research.md (Kaggle datasets need a browser download)
+python -m src.models.propensity     # trains + calibrates from committed features
+python -m src.routing.simulate      # tiering, squads, capacity experiment
+```
+
+Optional extras for Path A: the taxonomy step additionally needs the Comcast
+and Twitter Kaggle downloads, then run in this order:
+
+```sh
+python -m src.prep_twitter          # reconstructs 75k support threads (required BEFORE taxonomy)
 python -m src.taxonomy
-python -m src.generation.generate --n 20            # dry-run (no API key needed)
-python -m src.generation.generate --n 20 --pilot    # needs ANTHROPIC_API_KEY in .env
+```
+
+### Path B — full rebuild (API key + ~$20 of credit)
+
+All generation/extraction commands are **dry-run by default** and print a
+cost estimate before you spend anything. Put your key in `.env`
+(copy `.env.example`).
+
+```sh
+python -m src.generation.generate --n 20            # dry-run: prompts + cost table, no API calls
+python -m src.generation.generate --n 20 --pilot    # small direct run (~$0.30)
+python -m src.generation.generate --n 2000 --live --model claude-sonnet-5   # Batch API
 python -m src.extraction.extract                    # dry-run cost estimate
 python -m src.extraction.extract --n 50 --pilot     # extract + score vs ground truth
+python -m src.extraction.extract --live --model claude-haiku-4-5
 python -m src.models.propensity
 python -m src.routing.simulate
 ```
@@ -99,9 +142,13 @@ snapshot_download('distilbert-base-uncased-finetuned-sst-2-english',
                   allow_patterns=['model.safetensors','config.json','tokenizer_config.json','vocab.txt'])"
 ```
 
-Also uncomment `torch` / `transformers` in `requirements.txt` for this step.
 (Note: HuggingFace blocks anonymous CDN downloads, and corporate networks
 with SSL inspection may need `truststore` — both bitten during this build.)
 
-Total API spend for the full build: **~$17** (generation $14.09, extraction
-~$2, pilots ~$0.50).
+## Licence
+
+MIT (code AND the synthetic corpus/model outputs in `data/`) — see `LICENSE`.
+Raw third-party datasets are not included and keep their own licences.
+
+Total API spend for the original full build: **~$17** (generation $14.09,
+extraction ~$2, pilots ~$0.50).

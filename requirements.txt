@@ -1,17 +1,24 @@
-# core (Phase 0-3) — install: uv pip install -r requirements.txt
-pandas
-pyarrow
-scikit-learn
-lightgbm
-shap
-matplotlib
-jupyter
-ipykernel
-anthropic
-python-dotenv
+# Python >= 3.11 (built and tested on 3.13)
+# install: uv pip install -r requirements.txt   (or plain: pip install -r requirements.txt)
 
-# Phase 2b (DistilBERT comparison) — uncomment when needed.
-# Also download the model weights into models/distilbert-sst2/ — see README:
-# https://huggingface.co/distilbert-base-uncased-finetuned-sst-2-english
-# torch
-# transformers
+# core (Phases 1, 3, 4 — no API key needed)
+pandas==3.0.5
+numpy==2.4.6
+pyarrow==25.0.0
+scikit-learn==1.9.0
+lightgbm==4.7.0
+shap==0.52.0
+matplotlib==3.11.1
+
+# API stages (Phases 2a/2b regeneration — needs ANTHROPIC_API_KEY, see README)
+anthropic==0.119.0
+python-dotenv==1.2.2
+
+# DistilBERT baseline (Phase 2b comparison — plus model download, see README)
+torch==2.13.0
+transformers==5.14.1
+huggingface_hub==1.24.0
+truststore==0.10.4  # only needed behind SSL-inspecting corporate proxies
+
+# results deck build (scripts/build_results_deck.py)
+python-pptx==1.0.2
