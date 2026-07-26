@@ -22,18 +22,19 @@ OUT = Path("data/processed")
 MODEL = "models/distilbert-sst2"  # local dir (HF CDN blocks anonymous downloads)
 
 
-def customer_text(transcript: str) -> str:
-    lines = [
+def customer_utterances(transcript: str) -> list[str]:
+    return [
         l.split(":", 1)[1].strip()
         for l in transcript.splitlines()
         if re.match(r"^customer:", l, re.I)
     ]
-    return " ".join(lines)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=None)
+    ap.add_argument("--whole-call", action="store_true",
+                    help="score one concatenated blob per call (weaker: corr 0.22 vs 0.35)")
     args = ap.parse_args()
 
     from transformers import pipeline
@@ -43,17 +44,35 @@ def main():
     if args.n:
         rows = rows[: args.n]
 
-    clf = pipeline("sentiment-analysis", model=MODEL, truncation=True, max_length=512)
+    clf = pipeline("sentiment-analysis", model=MODEL, truncation=True,
+                   max_length=256, batch_size=64)
+
+    def neg_of(pred: dict) -> float:
+        return pred["score"] if pred["label"] == "NEGATIVE" else 1 - pred["score"]
 
     t0 = time.time()
     results = []
-    for r in rows:
-        text = customer_text(r["transcript"])
-        pred = clf(text)[0]
-        # map to a 0-10 'negativity' score comparable to the LLM sentiment scale
-        neg = pred["score"] if pred["label"] == "NEGATIVE" else 1 - pred["score"]
-        results.append({"custom_id": r["custom_id"], "label": pred["label"],
-                        "confidence": pred["score"], "neg_score_0_10": round(neg * 10, 2)})
+    if args.whole_call:
+        for r in rows:
+            pred = clf(" ".join(customer_utterances(r["transcript"])))[0]
+            results.append({"custom_id": r["custom_id"],
+                            "neg_mean": round(neg_of(pred) * 10, 2),
+                            "neg_last_third": round(neg_of(pred) * 10, 2)})
+    else:
+        # per-utterance scoring (default) — the method behind the reported numbers:
+        # score every customer utterance, aggregate mean + last-third mean
+        all_utts, spans = [], []
+        for r in rows:
+            utts = customer_utterances(r["transcript"])
+            spans.append((r["custom_id"], len(all_utts), len(all_utts) + len(utts)))
+            all_utts.extend(utts)
+        neg = np.array([neg_of(p) for p in clf(all_utts)])
+        for cid, a, b in spans:
+            seg = neg[a:b]
+            last3 = seg[int(len(seg) * 2 / 3):] if len(seg) >= 3 else seg
+            results.append({"custom_id": cid,
+                            "neg_mean": round(float(seg.mean() * 10), 2),
+                            "neg_last_third": round(float(last3.mean() * 10), 2)})
     elapsed = time.time() - t0
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -63,7 +82,7 @@ def main():
 
     # correlation with GT severity
     sev = [gt[r["custom_id"]]["severity"] for r in results]
-    neg = [r["neg_score_0_10"] for r in results]
+    neg = [r["neg_mean"] for r in results]
     print(f"n={len(results)} | {elapsed:.1f}s total ({elapsed/len(results)*1000:.0f} ms/call) | cost: $0")
     print(f"corr(GT severity, DistilBERT negativity): {np.corrcoef(sev, neg)[0,1]:.2f}")
 
@@ -71,7 +90,7 @@ def main():
     llm_path = OUT / "extracted_features.jsonl"
     if llm_path.exists():
         llm = {json.loads(l)["custom_id"]: json.loads(l)["extracted"] for l in open(llm_path)}
-        both = [(r["neg_score_0_10"], llm[r["custom_id"]]["sentiment_score"])
+        both = [(r["neg_mean"], llm[r["custom_id"]]["sentiment_score"])
                 for r in results if r["custom_id"] in llm]
         if len(both) > 2:
             d, l = zip(*both)
