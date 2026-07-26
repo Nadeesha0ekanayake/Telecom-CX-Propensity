@@ -51,11 +51,33 @@ docs/                     dataset research + the original interview deck
 uv venv && uv pip install -r requirements.txt
 # data: see docs/dataset-research.md (Kaggle datasets need a browser download)
 python -m src.taxonomy
-python -m src.generation.generate --n 20          # dry-run (no API key needed)
-python -m src.generation.generate --n 20 --pilot  # needs ANTHROPIC_API_KEY in .env
+python -m src.generation.generate --n 20            # dry-run (no API key needed)
+python -m src.generation.generate --n 20 --pilot    # needs ANTHROPIC_API_KEY in .env
+python -m src.extraction.extract                    # dry-run cost estimate
+python -m src.extraction.extract --n 50 --pilot     # extract + score vs ground truth
 python -m src.models.propensity
 python -m src.routing.simulate
 ```
+
+### How the LLM sentiment/signal extraction works
+
+Each transcript goes to Claude (Haiku) with a **structured-outputs JSON
+schema** (`src/extraction/schema.py`) — the API guarantees the response
+validates against it, so there is no output parsing or retry logic. One call
+returns all eight signals:
+
+| Signal | Type |
+|---|---|
+| `sentiment_score` | 0 (calm) – 10 (furious) |
+| `primary_issue_domain` / `secondary_issue_domain` | enum of the 5 pain domains |
+| `frustration_trend` | low / moderate / high / escalating |
+| `repeat_contact`, `unresolved`, `leave_intent` | booleans |
+| `agent_responsiveness` | 0–10 |
+
+The system prompt instructs the model to judge **only from what is said in
+the transcript**. Extraction accuracy is measured against the generation
+ground truth (86–95% per label — see `reports/phase2b_extraction.md`).
+Committed outputs for all 2,000 calls: `data/processed/extracted_features.jsonl`.
 
 ### DistilBERT baseline — model download required
 
